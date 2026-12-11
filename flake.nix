@@ -13,7 +13,10 @@
   outputs =
     inputs:
     inputs.flake-parts.lib.mkFlake { inherit inputs; } {
-      imports = [ inputs.treefmt-nix.flakeModule ];
+      imports = [
+        inputs.treefmt-nix.flakeModule
+        ./linux/flake-module.nix
+      ];
 
       systems = [
         "x86_64-linux"
