@@ -14,6 +14,7 @@
       packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
         inherit linux-lts;
         linux-lts-config = linux-lts.configfile;
+        linux-lts-image = pkgs.callPackage ./image.nix { kernel = linux-lts; };
       };
 
       checks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
