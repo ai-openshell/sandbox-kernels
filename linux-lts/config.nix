@@ -7,7 +7,12 @@
 let
   arch = stdenv.hostPlatform.parsed.cpu.name;
   fragment = concatText "fragment.config" [
-    ./common.config
+    ./base.config
+    ./isolation.config
+    ./virtio.config
+    ./security.config
+    ./hardening.config
+    ./bpf.config
     (./. + "/${arch}.config")
   ];
 in
@@ -28,9 +33,13 @@ stdenv.mkDerivation {
   makeFlags = kernel.commonMakeFlags ++ [ "KCONFIG_ALLCONFIG=${fragment}" ];
   buildFlags = [ "allnoconfig" ];
 
-  # Kconfig silently drops an option whose dependencies are not met.
+  # Kconfig silently drops an option whose dependencies are not met, and
+  # another option can select one that the fragment turns off.
   postBuild = ''
-    if grep -E '^(# )?CONFIG_' ${fragment} | grep -vxFf .config; then
+    if grep '^CONFIG_' ${fragment} | grep -vxFf .config; then
+      exit 1
+    fi
+    if sed -n 's/^# \(CONFIG_.*\) is not set$/\1=/p' ${fragment} | grep -Ff - .config; then
       exit 1
     fi
   '';
