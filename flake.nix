@@ -15,7 +15,7 @@
     inputs.flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
         inputs.treefmt-nix.flakeModule
-        ./linux/flake-module.nix
+        ./linux-lts/flake-module.nix
       ];
 
       systems = [

@@ -3,12 +3,12 @@
   perSystem =
     { lib, pkgs, ... }:
     let
-      kernel = pkgs.callPackage ./package.nix { };
+      linux-lts = pkgs.callPackage ./package.nix { };
     in
     {
       packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-        inherit kernel;
-        kernel-config = kernel.configfile;
+        inherit linux-lts;
+        linux-lts-config = linux-lts.configfile;
       };
     };
 }

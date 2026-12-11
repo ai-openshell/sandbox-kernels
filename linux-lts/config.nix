@@ -1,39 +1,39 @@
 # SPDX-License-Identifier: Apache-2.0
 {
-  lib,
   stdenv,
-  buildLinux,
-  linux,
+  concatText,
+  kernel,
 }:
 let
-  inherit (lib.kernel) yes no;
-
-  common = {
-    PRINTK = yes;
-    TTY = yes;
-    BINFMT_ELF = yes;
-    CORE_DUMP_DEFAULT_ELF_HEADERS = no;
-
-    # Guests never load modules; everything is built in.
-    MODULES = no;
-  };
-
-  x86_64 = {
-    SERIAL_8250 = yes;
-    SERIAL_8250_CONSOLE = yes;
-    SERIAL_8250_DEPRECATED_OPTIONS = no;
-  };
-
-  aarch64 = {
-    SERIAL_AMBA_PL011 = yes;
-    SERIAL_AMBA_PL011_CONSOLE = yes;
-  };
+  arch = stdenv.hostPlatform.parsed.cpu.name;
+  fragment = concatText "fragment.config" [
+    ./common.config
+    (./. + "/${arch}.config")
+  ];
 in
-(buildLinux {
-  inherit (linux) src version;
-  defconfig = "allnoconfig";
-  enableCommonConfig = false;
-  autoModules = false;
-  structuredExtraConfig =
-    common // { inherit x86_64 aarch64; }.${stdenv.hostPlatform.parsed.cpu.name};
-}).configfile
+stdenv.mkDerivation {
+  pname = "linux-config";
+  inherit (kernel)
+    version
+    src
+    depsBuildBuild
+    nativeBuildInputs
+    ;
+
+  __structuredAttrs = true;
+  strictDeps = true;
+
+  postPatch = "patchShebangs scripts";
+
+  makeFlags = kernel.commonMakeFlags ++ [ "KCONFIG_ALLCONFIG=${fragment}" ];
+  buildFlags = [ "allnoconfig" ];
+
+  # Kconfig silently drops an option whose dependencies are not met.
+  postBuild = ''
+    if grep -E '^(# )?CONFIG_' ${fragment} | grep -vxFf .config; then
+      exit 1
+    fi
+  '';
+
+  installPhase = "cp .config $out";
+}
