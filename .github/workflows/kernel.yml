@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+
+name: Kernel
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        runner: [openshell-hosted-amd64-16, openshell-hosted-arm64-16]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - run: nix build .#kernel --print-build-logs
+      - name: Print kernel config
+        run: cat "$(nix build .#kernel-config --no-link --print-out-paths)"
