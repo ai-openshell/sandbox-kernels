@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 {
   description = "Shared OpenShell guest kernel for desktop and Kubernetes microVMs";
 
