@@ -19,6 +19,7 @@ let
       ./virtio.config
       ./security.config
       ./hardening.config
+      ./bpf.config
       (./. + "/${arch}.config")
       moduleConfig
     ]
