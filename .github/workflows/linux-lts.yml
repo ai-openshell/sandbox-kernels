@@ -11,14 +11,19 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  boot:
     strategy:
       matrix:
-        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            system: x86_64-linux
+          - arch: arm64
+            system: aarch64-linux
+    name: boot (${{ matrix.arch }})
     runs-on: openshell-hosted-${{ matrix.arch }}-16
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-      - run: nix build .#linux-lts --print-build-logs
+      - run: nix build .#checks.${{ matrix.system }}.linux-lts-boot --print-build-logs
       - name: Print kernel config
         run: cat "$(nix build .#linux-lts-config --no-link --print-out-paths)"
