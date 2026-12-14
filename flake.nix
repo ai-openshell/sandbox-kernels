@@ -16,6 +16,7 @@
       imports = [
         inputs.treefmt-nix.flakeModule
         ./linux-lts/flake-module.nix
+        ./test/flake-module.nix
       ];
 
       systems = [
