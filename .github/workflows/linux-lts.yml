@@ -28,3 +28,46 @@ jobs:
       - run: nix build .#linux-lts-image --print-build-logs
       - name: Print kernel config
         run: cat "$(nix build .#linux-lts-config --no-link --print-out-paths)"
+      - name: Create OCI archive
+        if: github.event_name == 'push'
+        run: |
+          version=$(nix eval --raw .#linux-lts.version)
+          archive=linux-lts-${{ matrix.arch }}.tar
+          nix run --inputs-from . nixpkgs#skopeo -- copy --format oci \
+            docker-archive:result "oci-archive:$archive:linux-lts-$version"
+          tar -xOf "$archive" index.json | jq -e \
+            '.manifests[0].mediaType == "application/vnd.oci.image.manifest.v1+json"'
+      - name: Upload OCI archive
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: linux-lts-${{ matrix.arch }}.tar
+          archive: false
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: boot
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: linux-lts-*.tar
+          merge-multiple: true
+          skip-decompress: true
+      - uses: ai-openshell/workflows/quay-login@8f4d5a0f393e5c30ad4d09810357a062031c4fc4 # main
+        with:
+          robot: ai-openshell+sandbox_kernels_release
+          clients: podman
+      - name: Publish multi-architecture OCI image
+        run: |
+          image=quay.io/ai-openshell/sandbox-kernel
+          tag=$(tar -xOf linux-lts-amd64.tar index.json | jq -er '.manifests[0].annotations["org.opencontainers.image.ref.name"]')
+          podman manifest create kernel \
+            "oci-archive:linux-lts-amd64.tar:$tag" \
+            "oci-archive:linux-lts-arm64.tar:$tag"
+          podman manifest push --all --format oci --digestfile digest kernel "docker://$image:$tag"
+          printf '    %s\n' "$image:$tag" "$image@$(cat digest)" >> "$GITHUB_STEP_SUMMARY"
