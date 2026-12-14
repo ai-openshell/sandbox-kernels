@@ -20,5 +20,16 @@
       checks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
         linux-lts-boot = testLib.boot linux-lts;
       };
+
+      devShells = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        oci = pkgs.mkShellNoCC {
+          packages = with pkgs; [
+            skopeo
+            oras
+            jq
+            gnutar
+          ];
+        };
+      };
     };
 }
