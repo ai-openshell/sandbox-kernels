@@ -2,14 +2,24 @@
 {
   stdenv,
   concatText,
+  writeText,
   kernel,
+  modules,
+  extraFragments,
 }:
 let
   arch = stdenv.hostPlatform.parsed.cpu.name;
-  fragment = concatText "fragment.config" [
-    ./common.config
-    (./. + "/${arch}.config")
-  ];
+  moduleConfig = writeText "modules.config" (
+    if modules then "CONFIG_MODULES=y\n" else "# CONFIG_MODULES is not set\n"
+  );
+  fragment = concatText "fragment.config" (
+    [
+      ./common.config
+      (./. + "/${arch}.config")
+      moduleConfig
+    ]
+    ++ extraFragments
+  );
 in
 stdenv.mkDerivation {
   pname = "linux-config";
