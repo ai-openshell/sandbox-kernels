@@ -29,7 +29,6 @@ jobs:
       - name: Print kernel config
         run: cat "$(nix build .#linux-lts-config --no-link --print-out-paths)"
       - name: Create OCI archive
-        if: github.event_name == 'push'
         shell: nix develop .#oci -c bash --noprofile --norc -eo pipefail {0}
         run: |
           version=$(nix eval --raw .#linux-lts.version)
