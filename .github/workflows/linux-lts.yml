@@ -20,10 +20,9 @@ jobs:
           - arch: arm64
             system: aarch64-linux
     name: boot (${{ matrix.arch }})
-    runs-on: openshell-hosted-${{ matrix.arch }}-16
+    runs-on: openshell-ci-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       - run: nix build .#checks.${{ matrix.system }}.linux-lts-boot --print-build-logs
       - run: nix build .#linux-lts-image --print-build-logs
       - name: Print kernel config
@@ -33,7 +32,7 @@ jobs:
         run: |
           version=$(nix eval --raw .#linux-lts.version)
           archive=linux-lts-${{ matrix.arch }}.tar
-          skopeo copy --format oci docker-archive:result "oci-archive:$archive:linux-lts-$version"
+          skopeo --insecure-policy copy --format oci docker-archive:result "oci-archive:$archive:linux-lts-$version"
       - name: Upload OCI archive
         if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
