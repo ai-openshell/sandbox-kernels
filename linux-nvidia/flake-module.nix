@@ -5,6 +5,7 @@
       lib,
       pkgs,
       self',
+      testLib,
       ...
     }:
     let
@@ -14,10 +15,19 @@
         archFragments.x86_64 = [ ./x86_64.config ];
       };
       linuxPackages = pkgs.linuxPackagesFor kernel;
+      linux-lts-nvidia = linuxPackages.callPackage ./package.nix { };
     in
     {
       packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-        linux-lts-nvidia = linuxPackages.callPackage ./package.nix { };
+        inherit linux-lts-nvidia;
+        linux-lts-nvidia-image = pkgs.callPackage ../linux/image.nix {
+          kernel = linux-lts-nvidia;
+          tag = "${kernel.version}-nvidia-${linuxPackages.nvidiaPackages.stable.version}";
+        };
+      };
+
+      checks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        linux-lts-nvidia-boot = testLib.boot linux-lts-nvidia;
       };
     };
 }
