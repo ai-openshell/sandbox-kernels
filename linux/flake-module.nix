@@ -8,7 +8,7 @@
       ...
     }:
     let
-      linux-lts = pkgs.callPackage ./package.nix { };
+      linux-lts = pkgs.callPackage ./package.nix { linux = pkgs.linux; };
     in
     {
       packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {

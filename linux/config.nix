@@ -6,6 +6,7 @@
   kernel,
   modules,
   extraFragments,
+  archFragments,
 }:
 let
   arch = stdenv.hostPlatform.parsed.cpu.name;
@@ -24,6 +25,7 @@ let
       moduleConfig
     ]
     ++ extraFragments
+    ++ (archFragments.${arch} or [ ])
   );
 in
 stdenv.mkDerivation {
