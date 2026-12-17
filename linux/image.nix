@@ -6,6 +6,7 @@
   dockerTools,
   kernel,
   tag ? kernel.version,
+  fromImage ? null,
 }:
 let
   vmlinux = if kernel ? modulesTree then "${kernel}/vmlinux" else "${kernel.dev}/vmlinux";
@@ -36,6 +37,6 @@ let
 in
 dockerTools.buildImage {
   name = "sandbox-kernel";
-  inherit tag;
+  inherit tag fromImage;
   copyToRoot = files;
 }
