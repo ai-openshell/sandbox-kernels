@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 {
-  lib,
   stdenv,
   runCommandCC,
   dockerTools,
   kernel,
   tag ? kernel.version,
-  fromImage ? null,
+  extraFiles ? [ ],
 }:
 let
   vmlinux = if kernel ? modulesTree then "${kernel}/vmlinux" else "${kernel.dev}/vmlinux";
@@ -23,20 +22,14 @@ let
     }
     .${stdenv.hostPlatform.parsed.cpu.name};
 
-  # The image must hold the kernel files and nothing from the Nix store.
-  files = runCommandCC "linux-files" { allowedReferences = [ ]; } (
-    ''
-      mkdir $out
-      ${install}
-      cp ${kernel.configfile} $out/vmlinux.config
-    ''
-    + lib.optionalString (kernel ? modulesTree) ''
-      cp -rL ${kernel.modulesTree}/lib $out/lib
-    ''
-  );
+  files = runCommandCC "linux-files" { allowedReferences = [ ]; } ''
+    mkdir $out
+    ${install}
+    cp ${kernel.configfile} $out/vmlinux.config
+  '';
 in
 dockerTools.buildImage {
   name = "sandbox-kernel";
-  inherit tag fromImage;
-  copyToRoot = files;
+  inherit tag;
+  copyToRoot = [ files ] ++ extraFiles;
 }
