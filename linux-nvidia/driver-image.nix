@@ -3,7 +3,6 @@
   binutils,
   callPackage,
   driver,
-  fetchurl,
   glibc,
   jq,
   kernel,
@@ -23,16 +22,7 @@
 }:
 let
   cpu = stdenv.hostPlatform.parsed.cpu.name;
-  arch = if stdenv.hostPlatform.isAarch64 then "arm64" else "amd64";
-  toolkit = fetchurl {
-    url = "https://nvidia.github.io/libnvidia-container/stable/deb/${arch}/nvidia-container-toolkit-base_1.20.3-1_${arch}.deb";
-    sha256 =
-      {
-        amd64 = "4c71bb7336a2730a039ee87ed70e518fa004474b73fceaa8be95d04c9920b79c";
-        arm64 = "537aff8d4197fbc81676697711196b6caacfe7463f111a2f87dd18caf9eae762";
-      }
-      .${arch};
-  };
+  toolkit = callPackage ./toolkit.nix { };
   whenEnabled = category: lib.optionalString (lib.elem category categories);
   categoriesJson = lib.escapeShellArg (builtins.toJSON categories);
   root =
