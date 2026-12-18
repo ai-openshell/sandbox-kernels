@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+# Out-of-tree NVIDIA UVM cannot select this hidden option itself.
+config HMM_MIRROR
+	default y if DEVICE_PRIVATE
