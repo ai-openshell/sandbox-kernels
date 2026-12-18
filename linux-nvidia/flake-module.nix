@@ -10,8 +10,17 @@
     }:
     let
       kernel = self'.packages.linux-lts.override {
+        linux =
+          pkgs.linux
+          // lib.optionalAttrs pkgs.stdenv.hostPlatform.isAarch64 {
+            src = pkgs.applyPatches {
+              inherit (pkgs.linux) src;
+              postPatch = "cat ${./Kconfig} >> Kconfig";
+            };
+          };
         modules = true;
         extraFragments = [ ./nvidia.config ];
+        archFragments.aarch64 = [ ./aarch64.config ];
         archFragments.x86_64 = [ ./x86_64.config ];
       };
       linuxPackages = pkgs.linuxPackagesFor kernel;
