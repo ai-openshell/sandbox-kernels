@@ -2,37 +2,40 @@
 {
   cryptsetup,
   erofs-utils,
+  genimage,
   root,
   runCommand,
-  util-linux,
 }:
 runCommand "gpu-disk"
   {
     nativeBuildInputs = [
       cryptsetup
       erofs-utils
-      util-linux
+      genimage
     ];
     allowedReferences = [ ];
   }
   ''
-    mkdir "$out"
+    # Fix the timestamp and UUID for reproducible images. Use 4 KiB blocks
+    # to match dm-verity and 64 KiB clusters for zstd compression.
     mkfs.erofs --all-root -T0 -U00000000-0000-0000-0000-000000000000 \
       -b4096 -zzstd,level=3 -C65536 data ${root}
+
+    # NVRC reads the hash tree at byte zero of partition 2.
+    # Omit the random salt to keep the root hash reproducible.
     veritysetup format --no-superblock --salt=- --root-hash-file=digest data hashes
     veritysetup verify --no-superblock --salt=- data hashes "$(cat digest)"
 
-    # NVRC expects the filesystem on partition 1 and its hash tree on partition 2.
-    # Align to 4 KiB so even a hash tree smaller than 1 MiB fits.
-    blocks=$(( $(stat -c%s data) / 4096 ))
-    sectors=$((blocks * 8))
-    { head -c 1M /dev/zero; cat data hashes; } > "$out/gpu.img"
-    sfdisk --wipe-partitions never "$out/gpu.img" <<EOF
-    label: dos
-    label-id: 0x47505531
-    grain: 4096
-    start=2048, size=$sectors
-    start=$((2048 + sectors))
+    # Use a fixed MBR signature ("GPU1") and Linux partitions (0x83).
+    # Start the EROFS partition at the standard 1 MiB boundary.
+    genimage --inputpath . --outputpath "$out" --config /dev/stdin <<'EOF'
+    image gpu.img {
+      hdimage { disk-signature = 0x47505531 }
+      partition data   { image = "data" offset = 1M partition-type = 0x83 }
+      partition hashes { image = "hashes" partition-type = 0x83 }
+    }
     EOF
+
+    blocks=$(( $(stat -c%s data) / 4096 ))
     echo "root_hash=$(cat digest),salt=-,data_blocks=$blocks,data_block_size=4096,hash_block_size=4096" > "$out/gpu.verity"
   ''
