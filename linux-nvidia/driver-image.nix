@@ -41,7 +41,11 @@ let
         cd "$out"
 
         ${whenEnabled "nvml" ''install -Dm755 -t usr/bin "$src/nvidia-smi"''}
-        ${whenEnabled "nvpd" ''install -Dm755 -t usr/bin "$src/nvidia-persistenced"''}
+        ${whenEnabled "nvpd" ''
+          install -Dm755 -t usr/bin "$src/nvidia-persistenced"
+          # NVRC bind-mounts the daemon's runtime directory on the read-only disk.
+          install -d run/nvidia-persistenced
+        ''}
         ${whenEnabled "opencl" ''install -Dm644 "$src/nvidia.icd" etc/OpenCL/vendors/nvidia.icd''}
         install -Dm644 "$src/LICENSE" usr/share/licenses/nvidia/LICENSE
         install -Dm644 -t lib/firmware/nvidia/${driver.version} "$src"/firmware/{gsp,ucodes}_*.bin

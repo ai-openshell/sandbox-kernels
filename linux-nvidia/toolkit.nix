@@ -6,13 +6,26 @@
   stdenv,
 }:
 let
+  # Both nixpkgs recipes derive the source URL from finalAttrs.version.
+  atLeast =
+    version: outputHash: prev:
+    lib.optionalAttrs (lib.versionOlder prev.version version) {
+      inherit version;
+      src = prev.src.overrideAttrs { inherit outputHash; };
+    };
+
+  # GO-2026-7038 in encoding/json.
+  compiler = nvidia-container-toolkit.go.overrideAttrs (
+    atLeast "1.27.5" "sha256-cri6xmlmaxpycG8HA7q/iTbzFhg6/UzcR5rbKlmzR3k="
+  );
+
   # Keep Go's upstream data paths in the guest and retain the toolchain patches.
   storePatches = [
     "iana-etc"
     "mailcap"
     "tzdata"
   ];
-  go = nvidia-container-toolkit.go.overrideAttrs (prev: {
+  go = compiler.overrideAttrs (prev: {
     patches = builtins.filter (
       patch: !lib.elem (lib.getName (patch.name or "")) storePatches
     ) prev.patches;
@@ -24,13 +37,7 @@ let
 
   # Keep the CDI user namespace fix until nixpkgs catches up.
   toolkit = guestToolkit.overrideAttrs (
-    prev:
-    lib.optionalAttrs (lib.versionOlder prev.version "1.20.3") {
-      version = "1.20.3";
-      src = prev.src.overrideAttrs {
-        outputHash = "sha256-CJ6mTdzf837/5WmUWe1Z1UR2pAEUf0ckN5THa11SMlY=";
-      };
-    }
+    atLeast "1.20.3" "sha256-CJ6mTdzf837/5WmUWe1Z1UR2pAEUf0ckN5THa11SMlY="
   );
   loader = stdenv.cc.bintools.dynamicLinker;
 in
