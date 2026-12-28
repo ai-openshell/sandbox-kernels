@@ -20,9 +20,9 @@
     {
       packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
         inherit linux-lts-nvidia;
-        linux-lts-nvidia-image = pkgs.callPackage ../linux/image.nix {
+        linux-lts-nvidia-image = pkgs.callPackage ./driver-image.nix {
           kernel = linux-lts-nvidia;
-          tag = "${kernel.version}-nvidia-${linuxPackages.nvidiaPackages.stable.version}";
+          driver = linuxPackages.nvidiaPackages.stable;
         };
       };
 
